@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        typst: ["0.13.0", "0.14.0", "0.15.2"]
+        typst: ["0.13.0", "0.14.0", "0.15.1"]
     steps:
       - uses: actions/checkout@v5
       - uses: typst-community/setup-typst@v4

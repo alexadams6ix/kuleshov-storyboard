@@ -5,7 +5,7 @@ pages to sketch on.
 
 ![A storyboard page with six drawn frames about a paper boat, and the shot list with start times below](docs/page.png)
 
-```typ
+```typ no-run
 #import "@preview/kuleshov-storyboard:0.1.0": board, empty-board, shot, shot-list
 
 #let film = (
