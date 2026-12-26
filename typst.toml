@@ -1,0 +1,18 @@
+[package]
+name = "kuleshov-storyboard"
+version = "0.1.0"
+entrypoint = "src/lib.typ"
+authors = ["imagera.ai Team <https://imagera.ai>"]
+license = "MIT AND MIT-0"
+description = "Draw storyboards, shot lists and empty storyboard pages."
+repository = "https://github.com/alexadams6ix/kuleshov-storyboard"
+keywords = ["storyboard", "shot list", "film", "video", "animation", "comic", "camera"]
+categories = ["visualization", "layout", "components"]
+disciplines = ["film", "design", "communication", "education", "drawing", "photography"]
+compiler = "0.13.0"
+exclude = ["/docs", "/tests", "/.github"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"

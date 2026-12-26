@@ -1,0 +1,29 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        typst: ["0.13.0", "0.14.0", "0.15.2"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: typst-community/setup-typst@v4
+        with:
+          typst-version: ${{ matrix.typst }}
+      - run: |
+          mkdir -p packages/preview/kuleshov-storyboard
+          git archive --prefix=0.1.0/ HEAD | tar -x -C packages/preview/kuleshov-storyboard
+          typst init --package-path packages @preview/kuleshov-storyboard:0.1.0 film
+          typst compile --package-path packages film/main.typ film.pdf
+          typst compile --package-path packages tests/cases.typ cases.pdf
+          test "$(pdfinfo film.pdf | awk '/^Pages/{print $2}')" = 2
+          test "$(pdfinfo cases.pdf | awk '/^Pages/{print $2}')" = 5
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.typst }}
+          path: "*.pdf"
