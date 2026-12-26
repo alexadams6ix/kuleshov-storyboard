@@ -18,15 +18,16 @@ jobs:
           mkdir -p packages/preview/kuleshov-storyboard
           git archive --prefix=0.1.0/ HEAD | tar -x -C packages/preview/kuleshov-storyboard
           typst init --package-path packages @preview/kuleshov-storyboard:0.1.0 film
-          typst compile --package-path packages film/main.typ film.pdf
-          typst compile --package-path packages tests/cases.typ cases.pdf
-          test "$(pdfinfo film.pdf | awk '/^Pages/{print $2}')" = 2
-          test "$(pdfinfo cases.pdf | awk '/^Pages/{print $2}')" = 5
+          mkdir out
+          typst compile --package-path packages film/main.typ 'out/film-{p}.png'
+          typst compile --package-path packages tests/cases.typ 'out/cases-{p}.png'
+          test "$(ls out/film-* | wc -l)" -eq 2
+          test "$(ls out/cases-* | wc -l)" -eq 5
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pages-${{ matrix.typst }}
-          path: "*.pdf"
+          path: out
   check:
     runs-on: ubuntu-latest
     steps:
@@ -34,4 +35,4 @@ jobs:
       - run: |
           mkdir -p work/packages/preview/kuleshov-storyboard
           git archive --prefix=0.1.0/ HEAD | tar -x -C work/packages/preview/kuleshov-storyboard
-          docker run -v ./work:/data ghcr.io/typst/package-check check @preview/kuleshov-storyboard:0.1.0
+          docker run -v ./work:/data ghcr.io/typst/package-check check --package-path=packages @preview/kuleshov-storyboard:0.1.0
