@@ -1,0 +1,5 @@
+# only what Typst Universe needs goes into the package
+/tests export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore

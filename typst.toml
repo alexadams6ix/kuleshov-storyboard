@@ -10,7 +10,6 @@ keywords = ["storyboard", "shot list", "film", "video", "animation", "comic", "c
 categories = ["visualization", "layout", "components"]
 disciplines = ["film", "design", "communication", "education", "drawing", "photography"]
 compiler = "0.13.0"
-exclude = ["/docs", "/tests", "/.github"]
 
 [template]
 path = "template"
