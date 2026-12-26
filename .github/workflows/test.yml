@@ -27,3 +27,11 @@ jobs:
         with:
           name: pages-${{ matrix.typst }}
           path: "*.pdf"
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p work/packages/preview/kuleshov-storyboard
+          git archive --prefix=0.1.0/ HEAD | tar -x -C work/packages/preview/kuleshov-storyboard
+          docker run -v ./work:/data ghcr.io/typst/package-check check @preview/kuleshov-storyboard:0.1.0
