@@ -25,3 +25,23 @@
 #pagebreak()
 // inside a narrow block
 #block(width: 6cm, board(columns: 1, ratio: 4 / 3, fields: (), shot(camera: "Wide")[Only one])) 
+
+// names in any script, empty fields, a table that runs from right to left
+#pagebreak()
+#board(shot(照明: [低], sound: "")[歩く], shot(éclair: [Doux], sound: [])[Rue])
+#[
+  #set text(dir: rtl, lang: "ar")
+  #shot-list(shot(إضاءة: [1], seconds: 5)[2])
+]
+
+// as many rows as asked for fit on a page, and a tall frame stays on it
+#pagebreak()
+#context [#metadata(here().page())<five>]
+#board(title: [Five rows], rows: 5, ..range(10).map(_ => shot(sound: [Rain])[Rain falls.]))
+#context [#metadata(here().page())<five>]
+#context assert.eq(..query(<five>).map(mark => mark.value))
+#pagebreak()
+#context [#metadata(here().page())<tall>]
+#board(columns: 1, ratio: 9 / 16, shot()[A phone video])
+#context [#metadata(here().page())<tall>]
+#context assert.eq(..query(<tall>).map(mark => mark.value))

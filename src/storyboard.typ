@@ -8,8 +8,12 @@
 /// The label of a field: from `labels`, else its own name with a capital letter.
 #let label-of(labels, key) = {
   let known = english + labels
-  known.at(key, default: upper(key.first()) + key.slice(1).replace("-", " "))
+  let letters = key.clusters()
+  if key in known { known.at(key) } else { upper(letters.first(default: "")) + letters.slice(calc.min(1, letters.len())).join(default: "").replace("-", " ") }
 }
+
+/// A field that is there but empty is a field without text.
+#let blank(words) = words == none or words == "" or words == []
 
 /// Seconds as minutes and seconds: 75 -> "1:15".
 #let clock(seconds) = {
@@ -27,6 +31,8 @@
 /// - rest: the action as the last argument, and any field of your own by name, for example `sound: [Rain]` or `light: [Low sun]`.
 #let shot(picture: none, camera: none, seconds: none, number: auto, ..rest) = {
   assert(rest.pos().len() <= 1, message: "a shot takes one text, the action; give other notes a name, such as sound: [Rain]")
+  assert(type(picture) != str, message: "a picture is an image, not its path: image(\"" + repr(picture).trim("\"") + "\")")
+  assert(seconds == none or (type(seconds) in (int, float) and seconds >= 0), message: "seconds is a number from 0 up")
   let action = if rest.pos().len() == 1 { (action: rest.pos().first()) } else { (:) }
   (picture: picture, camera: camera, seconds: seconds, number: number, notes: action + rest.named())
 }
@@ -65,7 +71,7 @@
   for key in fields + own {
     let words = one.notes.at(key, default: none)
     let name = text(fill: soft, size: 0.88em, label-of(labels, key))
-    if words != none {
+    if not blank(words) {
       block(above: 0.7em, below: 0pt, [#name#h(0.6em)#words])
     } else {
       for row in range(lines) {
@@ -86,33 +92,37 @@
 /// - ratio (float): width divided by height, for example `16/9`, `9/16`, `1` or `2.39`.
 /// - columns (int): frames side by side.
 /// - rows (auto, int): with a number, the frames shrink until that many rows fit on a page, and every page starts with the title.
+///   Without one, a frame is as wide as its column, but never higher than the page.
 /// - fields (array): the notes every shot has. Without text they become ruled lines.
 /// - lines (int): ruled lines for a field without text.
 /// - thirds (bool): thin lines for the rule of thirds.
-/// - gutter (length): space between two frames.
+/// - gutter (length): space between two columns.
 /// - stroke (stroke): the line around a frame.
 /// - labels (dictionary): your own words, for example `(shot: "Plano", action: "Acción")`.
 #let board(
   title: none, ratio: 16 / 9, columns: 2, rows: auto, fields: ("action", "sound"), lines: 1, thirds: false,
   gutter: 1.6em, stroke: 0.6pt + luma(60), labels: (:), ..shots,
 ) = layout(size => {
+  assert(type(columns) == int and columns > 0, message: "columns is a whole number from 1 up")
+  assert(rows == auto or (type(rows) == int and rows > 0), message: "rows is auto or a whole number from 1 up")
+  assert(ratio > 0, message: "ratio is width divided by height, for example 16 / 9")
   let shots = shots.pos()
   let gap = measure(h(gutter)).width
   let wide = (size.width - gap * (columns - 1)) / columns
-  let parts = if rows == auto { (shots,) } else { shots.chunks(columns * rows) }
+  let parts = if rows == auto or shots.len() == 0 { (shots,) } else { shots.chunks(columns * rows) }
   for (page, part) in parts.enumerate() {
     let first = if page == 0 { 0 } else { page * columns * rows }
     let head = if title != none or parts.len() > 1 {
       block(below: 1.1em, width: 100%, grid(columns: (1fr, auto), text(size: 1.35em, strong(title)), if parts.len() > 1 { text(fill: soft)[#(page + 1) / #parts.len()] }))
     }
     let cells = part.enumerate().map(((at, one)) => (strip: draw-strip(one, first + at + 1, labels), notes: draw-notes(one, fields, lines, labels), one: one))
-    let width = wide
-    if rows != auto {
-      let tall(body) = measure(width: wide, body).height
-      let words = calc.max(0pt, ..cells.map(cell => tall(cell.strip) + tall(cell.notes)))
-      let free = size.height - tall(head) - 2em.to-absolute()
-      width = calc.min(wide, ratio * calc.max(1cm, free / rows - words - 2.1em.to-absolute()))
-    }
+    // What stands around the frames: 1.1em below the title, 1.5em between two rows, 1.2em inside a row.
+    let words = calc.max(0pt, ..cells.map(cell => measure(width: wide, cell.strip).height + measure(width: wide, cell.notes).height))
+    let count = if rows == auto { 1 } else { rows }
+    let head-height = if head == none or rows == auto { 0pt } else { measure(width: size.width, head).height + 1.1em.to-absolute() }
+    let free = size.height - head-height - (count - 1) * 1.5em.to-absolute()
+    let height = free / count - 1.2em.to-absolute() - if rows == auto { 3em.to-absolute() } else { words }
+    let width = calc.min(wide, ratio * calc.max(1cm, height))
     if page > 0 { colbreak() }
     head
     grid(
@@ -127,32 +137,33 @@
 })
 
 /// A page to draw on: empty frames and ruled lines. It takes the same settings as `board`.
-#let empty-board(columns: 2, rows: 3, lines: 2, ..settings) = board(
-  columns: columns, rows: rows, lines: lines, ..settings, ..range(columns * rows).map(_ => shot()),
-)
+#let empty-board(columns: 2, rows: 3, lines: 2, ..settings) = {
+  assert(type(rows) == int and rows > 0, message: "an empty board needs a number of rows")
+  board(columns: columns, rows: rows, lines: lines, ..settings, ..range(columns * rows).map(_ => shot()))
+}
 
 /// The same shots as a table with start times, for the day of the shoot.
 #let shot-list(labels: (:), ..shots) = {
   let shots = shots.pos()
   let own = shots.map(one => one.notes.keys()).flatten().dedup()
   let name = key => text(fill: soft, size: 0.88em, label-of(labels, key))
-  let start = 0
+  let passed = 0
   let rows = ()
   for (at, one) in shots.enumerate() {
     rows += (
       strong[#if one.number == auto { at + 1 } else { one.number }],
-      clock(start),
+      clock(passed),
       if one.seconds != none [#one.seconds #label-of(labels, "seconds")],
       one.camera,
       ..own.map(key => one.notes.at(key, default: none)),
     )
-    if one.seconds != none { start += one.seconds }
+    if one.seconds != none { passed += one.seconds }
   }
   table(
     columns: (auto, auto, auto, 1fr) + own.map(key => if key == "action" { 2fr } else { 1fr }),
-    stroke: (x, y) => (bottom: ruled), inset: (x: 0.5em, y: 0.6em), align: left,
+    stroke: (x, y) => (bottom: ruled), inset: (x: 0.5em, y: 0.6em), align: start,
     table.header(..("shot", "start", "length", "camera", ..own).map(name)),
     ..rows,
   )
-  align(right, text(fill: soft)[#label-of(labels, "total"): #clock(start)])
+  align(end, text(fill: soft)[#label-of(labels, "total"): #clock(passed)])
 }
