@@ -22,7 +22,7 @@ jobs:
           typst compile --package-path packages film/main.typ 'out/film-{p}.png'
           typst compile --package-path packages tests/cases.typ 'out/cases-{p}.png'
           test "$(ls out/film-* | wc -l)" -eq 2
-          test "$(ls out/cases-* | wc -l)" -eq 5
+          test "$(ls out/cases-* | wc -l)" -eq 8
       - if: always()
         uses: actions/upload-artifact@v4
         with:

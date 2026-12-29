@@ -8,8 +8,8 @@
 /// The label of a field: from `labels`, else its own name with a capital letter.
 #let label-of(labels, key) = {
   let known = english + labels
-  let letters = key.clusters()
-  if key in known { known.at(key) } else { upper(letters.first(default: "")) + letters.slice(calc.min(1, letters.len())).join(default: "").replace("-", " ") }
+  let letter = key.clusters().at(0, default: "")
+  if key in known { known.at(key) } else { upper(letter) + key.slice(letter.len()).replace("-", " ") }
 }
 
 /// A field that is there but empty is a field without text.
